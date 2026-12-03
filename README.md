@@ -1,6 +1,8 @@
-# R5E10 (X99) + Intel Arc B570 — ReBAR BIOS
+# ASUS ROG RAMPAGE V EDITION 10 (X99) — ReBAR BIOS
 
-ASUS ROG RAMPAGE V EDITION 10 的改版 BIOS（开启 Resizable BAR），以及原版备份。
+> **适用主板：ASUS ROG RAMPAGE V EDITION 10**（X99 平台，官方简称 R5E10）
+> **仅适用于此型号。** 同代其他 X99 主板（X99-A、X99-DELUXE、X99-PRO、X99-E 等）**不通用**，
+> 刷错型号会变砖。刷之前请确认主板丝印/包装上的完整型号就是这个。
 
 > **只想刷机、不想看原理的，直接跳到「快速开始」。成品在这里，不需要自己改任何东西。**
 
@@ -88,11 +90,14 @@ CPU 访问显存要反复 remap，长时间高负载会明显变卡甚至花屏�
 4. 闪 1~3 分钟，灯灭完成
 5. 首次开机可能内存/PCIe 重训，黑屏几十秒到一两分钟，属正常
 
-## 刷完必须做的三件事
+## 刷新 BIOS 后的清单（每次都要做）
 
-1. BIOS 里 `Above 4G Decoding = Enabled`（**必做**，否则高分辨率显示器 POST 过不去）
+刷 BIOS、清 CMOS、加载默认设置之后，这几项**全部会恢复成默认值**，需要重设：
+
+1. `Above 4G Decoding = Enabled` —— **最重要**，不设会导致高分辨率显示器 POST 卡住，甚至死锁
 2. `CSM = Disabled`、`Init Display First = PEG/PCIE`
-3. 管理员运行 `ReBarState.exe 32`（32 = unlimited，让 GPU 上到最大 8GB），重启
+3. `Wi-Fi Controller / Bluetooth Controller = Disabled` —— 若不用板载无线；不关会和 PCIe 网卡的蓝牙冲突（设备管理器里报 code 31）
+4. 进系统，管理员运行 `ReBarState.exe 32`（32 = unlimited，让 GPU 上到最大 8GB），重启
 
 > `ReBarState` 参数是 log2(MB)：`13` = 8GB、`12` = 4GB、`32` = 不限。
 > 设一次即可；刷 BIOS / 清 CMOS 后需要重设。
