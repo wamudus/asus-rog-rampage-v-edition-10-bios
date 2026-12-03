@@ -17,6 +17,17 @@ ASUS ROG RAMPAGE V EDITION 10 的改版 BIOS（开启 Resizable BAR），以及�
 
 失败了？`flashback/R5E10-ORIGINAL.CAP` 同样方式刷回去即可。
 
+## ⚠️ 重要：不要用「清 CMOS」来重置 ReBAR
+
+**清 CMOS 不能把 BAR 尺寸改回去，反而会死锁，只能重新刷 BIOS 才能救。**
+
+原因：`ReBarState` 存在 UEFI 变量区（在 SPI 里），清 CMOS 只恢复了 BIOS 设置默认值
+（`Above 4G Decoding` 回到 Disabled），变量本身却还在。于是开机时驱动照样去要 8GB BAR，
+而 BIOS 已经没有 4GB 以上的地址空间可以分配 → 分配失败 → 卡死。
+
+**正确顺序永远是：先在 BIOS 里开 `Above 4G Decoding`，再运行 `ReBarState`。**
+要降低 BAR 尺寸，用 `ReBarState.exe 12`（4GB）重新写变量并重启，不要动 CMOS。
+
 X99 平台官方固件没有 Re-Size BAR 支持，Arc 显卡在这种环境里只能跑 256MB 的 BAR 窗口，
 CPU 访问显存要反复 remap，长时间高负载会明显变卡甚至花屏。
 
@@ -114,4 +125,5 @@ R5E10-2101-stock.cap  74BC2EB36AE2BF78A74D0A7A9A1E2DA0B8CFDC57E85CAF692DC609FB0A
 
 改固件有风险，刷写前请自行确认能接受变砖的可能（本板支持 USB BIOS Flashback 回滚）。
 仓库中的固件修改自 ASUS 官方发布物，版权归 ASUS 所有，仅供个人设备恢复使用。
+
 
