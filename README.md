@@ -96,8 +96,7 @@ CPU 访问显存要反复 remap，长时间高负载会明显变卡甚至花屏�
 
 1. `Above 4G Decoding = Enabled` —— **最重要**，不设会导致高分辨率显示器 POST 卡住，甚至死锁
 2. `CSM = Disabled`、`Init Display First = PEG/PCIE`
-3. `Wi-Fi Controller / Bluetooth Controller = Disabled` —— 若不用板载无线；不关会和 PCIe 网卡的蓝牙冲突（设备管理器里报 code 31）
-4. 进系统，管理员运行 `ReBarState.exe 32`（32 = unlimited，让 GPU 上到最大 8GB），重启
+3. 进系统，管理员运行 `ReBarState.exe 32`（32 = unlimited，让 GPU 上到最大 8GB），重启
 
 > `ReBarState` 参数是 log2(MB)：`13` = 8GB、`12` = 4GB、`32` = 不限。
 > 设一次即可；刷 BIOS / 清 CMOS 后需要重设。
