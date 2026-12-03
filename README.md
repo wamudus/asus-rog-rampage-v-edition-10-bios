@@ -2,19 +2,31 @@
 
 ASUS ROG RAMPAGE V EDITION 10 的改版 BIOS（开启 Resizable BAR），以及原版备份。
 
-## 背景
+X99 平台官方固件没有 Re-Size BAR 支持，Arc 显卡在这种环境里只能跑 256MB 的 BAR 窗口，
+CPU 访问显存要反复 remap，长时间高负载会明显变卡甚至花屏。
 
-| 项 | 值 |
+## 验证状态
+
+| 项目 | 状态 |
 |---|---|
-| 主板 | ASUS ROG RAMPAGE V EDITION 10 (X99) |
-| BIOS | 2101（2019-07-17，官方最后一版） |
-| CPU | Xeon E5-2697 v4 (Broadwell-EP) |
-| GPU | Intel Arc B570 10GB (Gunnir)，VBIOS 23.0.1051 |
-| 内存 | 64GB DDR4-2400 |
-| 系统 | Windows 10 19045，UEFI + GPT |
+| 1080p 点亮 + ReBAR 生效 | ✅ 已验证。GPU-Z `Resizable BAR = Enabled`，`Bus Interface = PCIe x8 4.0 @ x8 3.0` |
+| 持续负载稳定性 | ✅ 3D 压测约 20 分钟，显示驱动超时（TDR）0 次 |
+| 显存分配 | ✅ 10GB 纹理可全部分配，驻留 8.7GB，无报错 |
+| **4K 分辨率 POST** | ⚠️ **未验证**。开启 `Above 4G Decoding` 之前，4K 会卡在 POST；开启之后尚未实测 |
+| 长期（数小时）稳定性 | ⚠️ 未验证 |
+| 双屏冷启动 | ⚠️ 未复测 |
 
-X99 官方固件没有 Re-Size BAR 支持，Arc B570 在这种环境下只能跑 256MB 的 BAR 窗口，
-显存靠反复 remap 访问，长时间高负载会明显变卡/花屏。
+> 当前只在 **1080p** 下确认可用。
+
+## 遇到过的症状
+
+1. **长时间运行后明显变卡、偶发花屏**
+   怀疑与 256MB BAR 窗口导致的显存反复换页有关（未做严格对照实验）。
+2. **双屏冷启动偶发认不到主显示器**，拔掉第二块屏就正常
+   推测是 4GB 以下 MMIO 空间不够分。
+3. **4K 显示器在改版 BIOS 下 POST 卡住**，1080p 正常
+   当时 `Above 4G Decoding` 未开启，8GB BAR 挤在 4GB 以下，33MB 的 4K 帧缓冲分不到地址。
+4. **只插 ReBarDxe、不打补丁 → 卡自检码 60**，进不了 BIOS。
 
 ## 文件
 
@@ -25,44 +37,42 @@ X99 官方固件没有 Re-Size BAR 支持，Arc B570 在这种环境下只能跑
 | `tools/ReBarState.exe` | 设置 BAR 尺寸的 Windows 工具（ReBarUEFI 0.3） |
 | `SHA256SUMS.txt` | 校验值 |
 
-## 这个改版 BIOS 到底改了什么
+## 这个改版 BIOS 改了什么
 
 在原版 2101 基础上：
 
-1. **UEFIPatch 补丁 ×2**（这是能过 POST 的关键）
+1. **UEFIPatch 补丁 ×2**（这是能过 POST 的关键，缺了会卡自检码 60）
    - `PciBus` — Don't downgrade 64-bit BARs to 32-bit
    - `NvramSmi` — NVRAM whitelist unlock（Socket 2011-v3 / X99），否则 ReBarState 写入报 `GetLastError: 5`
 2. **插入 ReBarDxe**（ReBarUEFI 0.3 的 DXE 驱动）
    - 位置：DXE 主卷 `5C60F367-A505-419A-859E-2A4FF6CA6FE5`（文件偏移 `0x260800`，10MB）
    - 文件：`7717EEA8-F5A4-4543-9DA4-13742084D31E`，type 0x07，state 0xF8，size 0xA12
-   - 原版上游 .ffs，**没有** DXE_DEPEX 段
-
-> 注意：只插模块、不打补丁 → 卡自检码 60，进不了 BIOS。补丁是先决条件。
+   - 上游原版 .ffs，**没有** DXE_DEPEX 段（实测不影响启动）
 
 ## 刷写
 
-**USB BIOS Flashback**（唯一可行方式，EZ Flash 会因签名拒绝）：
+**USB BIOS Flashback**（EZ Flash 会因签名校验拒绝）：
 
 1. `R5E10-2101-REBAR.cap` 改名为 `R5E10.CAP`，放 FAT32 U 盘根目录
 2. 插主板后置 I/O 标 **BIOS** 的 USB 口
 3. 关机、保持通电，按住 **BIOS_FLBK** 约 3 秒，灯闪后松手
 4. 闪 1~3 分钟，灯灭完成
+5. 首次开机可能内存/PCIe 重训，黑屏几十秒到一两分钟，属正常
 
 ## 刷完必须做的三件事
 
-1. BIOS 里 `Above 4G Decoding = Enabled`（**必做**，否则 4K 显示器 POST 过不去）
+1. BIOS 里 `Above 4G Decoding = Enabled`（**必做**，否则高分辨率显示器 POST 过不去）
 2. `CSM = Disabled`、`Init Display First = PEG/PCIE`
 3. 管理员运行 `ReBarState.exe 32`（32 = unlimited，让 GPU 上到最大 8GB），重启
 
 > `ReBarState` 参数是 log2(MB)：`13` = 8GB、`12` = 4GB、`32` = 不限。
-> 设一次即可，刷 BIOS / 清 CMOS 后要重设。
+> 设一次即可；刷 BIOS / 清 CMOS 后需要重设。
 
-## 已知现象
+## 已知限制
 
-- **4K 显示器 POST 卡住**：因为 `Above 4G Decoding` 默认关闭，8GB BAR 挤在 4GB 以下，
-  33MB 的 4K 帧缓冲分不到地址；1080p 的 8MB 帧缓冲能塞下所以没事。开启后解决。
-- **双屏冷启动偶尔枚举不到主显示器**：同一个地址空间问题的轻微表现，开 Above 4G 后缓解。
-- BAR 只有 8GB（10GB 显存的上限是 2 的幂），剩 2GB 映射时需要换窗口，但不影响容量分配。
+- BAR 最大只能到 8GB（10GB 显存按 2 的幂只能取到 8GB），剩余 2GB 在 CPU 访问时需要换窗口，
+  但不影响显存容量分配。
+- ReBAR 不会消除显存溢出：10GB 占满时照样会往系统内存溢，只是代价比 256MB 时代小一个量级。
 
 ## 回滚
 
@@ -80,3 +90,9 @@ R5E10-2101-stock.cap  74BC2EB36AE2BF78A74D0A7A9A1E2DA0B8CFDC57E85CAF692DC609FB0A
 
 - ReBarUEFI: https://github.com/xCuri0/ReBarUEFI
 - win-raid 讨论: https://winraid.level1techs.com/t/release-resizable-bar-bios-efi-module/100235
+- UEFIPatch: https://github.com/LongSoft/UEFITool/releases/tag/0.28.0
+
+## 免责
+
+改固件有风险，刷写前请自行确认能接受变砖的可能（本板支持 USB BIOS Flashback 回滚）。
+仓库中的固件修改自 ASUS 官方发布物，版权归 ASUS 所有，仅供个人设备恢复使用。
