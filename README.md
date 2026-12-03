@@ -2,6 +2,21 @@
 
 ASUS ROG RAMPAGE V EDITION 10 的改版 BIOS（开启 Resizable BAR），以及原版备份。
 
+> **只想刷机、不想看原理的，直接跳到「快速开始」。成品在这里，不需要自己改任何东西。**
+
+## 快速开始（成品，零改动）
+
+1. 下载 `flashback/R5E10.CAP`（**已经是 Flashback 要求的文件名，不用改**）
+2. 拷到一个 **FAT32** U 盘根目录
+3. 插主板后置 I/O 上标着 **BIOS** 的 USB 口
+4. 关机、保持电源线插着，按住主板上的 **BIOS_FLBK** 按钮约 3 秒，指示灯开始闪 → 松手
+5. 等 1~3 分钟，灯灭即完成（首次开机会重训内存/PCIe，黑屏几十秒到一两分钟属正常）
+6. 进 BIOS：`Above 4G Decoding = Enabled`、`CSM = Disabled`、`Init Display First = PEG`
+7. 进系统，管理员运行 `tools/ReBarState.exe 32`，重启
+8. GPU-Z 确认 `Resizable BAR = Enabled`
+
+失败了？`flashback/R5E10-ORIGINAL.CAP` 同样方式刷回去即可。
+
 X99 平台官方固件没有 Re-Size BAR 支持，Arc 显卡在这种环境里只能跑 256MB 的 BAR 窗口，
 CPU 访问显存要反复 remap，长时间高负载会明显变卡甚至花屏。
 
